@@ -305,4 +305,33 @@ final class DriveTypesTests: XCTestCase {
         XCTAssertNil(thumb.fileId)
         XCTAssertNil(thumb.maxWidth)
     }
+
+    func testFolderFilesResponseV2DecodesWithoutThumbnailsOrFolderUuid() throws {
+        let json = """
+        {
+            "files": [
+                {
+                    "fileId": "6b1a273150ad5bbd79d9e207",
+                    "type": "pdf",
+                    "size": "1024",
+                    "bucket": "bucket-1",
+                    "userId": 1,
+                    "modificationTime": "2026-12-10T04:14:42.000Z",
+                    "createdAt": "2026-12-10T04:14:42.219Z",
+                    "updatedAt": "2026-12-10T04:14:42.000Z",
+                    "uuid": "01a25e29-1c2b-778d-a62b-75dfaabb036e",
+                    "plainName": "document",
+                    "status": "EXISTS"
+                }
+            ]
+        }
+        """
+
+        let response = try decode(GetFolderFilesResponseV2.self, from: json)
+        let file = try XCTUnwrap(response.files.first)
+
+        XCTAssertEqual(file.uuid, "01a25e29-1c2b-778d-a62b-75dfaabb036e")
+        XCTAssertNil(file.folderUuid)
+        XCTAssertNil(file.thumbnails)
+    }
 }
