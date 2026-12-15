@@ -33,6 +33,21 @@ public struct GetFolderFilesResult: Decodable {
     public let uuid: String
 }
 
+public struct FileThumbnail: Decodable, Equatable {
+    public let id: Int?
+    public let fileId: Int?
+    public let fileUuid: String?
+    public let type: String?
+    public let size: String?
+    public let bucketId: String
+    public let bucketFile: String
+    public let encryptVersion: String?
+    public let maxWidth: Int?
+    public let maxHeight: Int?
+    public let createdAt: String?
+    public let updatedAt: String?
+}
+
 public struct GetFolderFilesResultV2: Decodable {
     public let fileId: String?
     public let type: String?
@@ -40,6 +55,7 @@ public struct GetFolderFilesResultV2: Decodable {
     public let size: String
     public let bucket: String
     public let folderId: Int?
+    public let folderUuid: String?
     public let encryptVersion: String?
     public let userId: Int
     public let modificationTime: String
@@ -50,6 +66,7 @@ public struct GetFolderFilesResultV2: Decodable {
     public let plainName: String
     public let status: String
     public let uuid: String
+    public let thumbnails: [FileThumbnail]?
 }
 
 public struct GetFolderFilesResponse: Decodable {
@@ -62,6 +79,11 @@ public struct GetFolderFilesResponseNew: Decodable {
 
 public struct GetFolderFilesResponseV2: Decodable {
     public let files: Array<GetFolderFilesResultV2>
+}
+
+public struct GetFolderFilesCursorResponse: Decodable {
+    public let files: [GetFolderFilesResultV2]
+    public let nextCursor: String?
 }
 
 public struct GetFolderFoldersResult: Decodable {

@@ -231,4 +231,78 @@ final class DriveTypesTests: XCTestCase {
         XCTAssertEqual(body["name"] as? String, "report 2")
         XCTAssertEqual(body["type"] as? String, "txt")
     }
+
+    func testFolderFilesCursorResponseDecodesThumbnailsAndNextCursor() throws {
+        let json = """
+        {
+            "files": [
+                {
+                    "fileId": "6b1a273150ad5bbd79d9e207",
+                    "folderId": 284574175,
+                    "type": "jpg",
+                    "size": "31236",
+                    "bucket": "5c8e7b8c9629efa331a3faa1",
+                    "encryptVersion": "03-aes",
+                    "userId": 1169521,
+                    "modificationTime": "2026-12-10T04:14:42.000Z",
+                    "createdAt": "2026-12-10T04:14:42.219Z",
+                    "updatedAt": "2026-12-10T04:14:42.000Z",
+                    "folderUuid": "01a25e28-ed11-715c-b171-ff357646a88b",
+                    "uuid": "01a25e29-1c2b-778d-a62b-75dfaabb036e",
+                    "plainName": "cedula",
+                    "status": "EXISTS",
+                    "thumbnails": [
+                        {
+                            "id": 532058349,
+                            "fileId": 0,
+                            "fileUuid": "01a25e29-1c2b-778d-a62b-75dfaabb036e",
+                            "type": "jpg",
+                            "size": "20569",
+                            "bucketId": "5c8e7b8c9629efa331a3faa1",
+                            "bucketFile": "6b1a2733f0c9a372076e73bf",
+                            "encryptVersion": "03-aes",
+                            "createdAt": "2026-12-10T04:14:43.511Z",
+                            "updatedAt": "2026-12-10T04:14:43.511Z",
+                            "maxWidth": 384,
+                            "maxHeight": 512
+                        }
+                    ]
+                }
+            ],
+            "nextCursor": "cursor-page-2"
+        }
+        """
+
+        let response = try decode(GetFolderFilesCursorResponse.self, from: json)
+
+        XCTAssertEqual(response.nextCursor, "cursor-page-2")
+        XCTAssertEqual(response.files.count, 1)
+        let file = try XCTUnwrap(response.files.first)
+        XCTAssertEqual(file.uuid, "01a25e29-1c2b-778d-a62b-75dfaabb036e")
+        XCTAssertEqual(file.folderUuid, "01a25e28-ed11-715c-b171-ff357646a88b")
+        let thumb = try XCTUnwrap(file.thumbnails?.first)
+        XCTAssertEqual(thumb.bucketId, "5c8e7b8c9629efa331a3faa1")
+        XCTAssertEqual(thumb.bucketFile, "6b1a2733f0c9a372076e73bf")
+        XCTAssertEqual(thumb.maxWidth, 384)
+        XCTAssertEqual(thumb.maxHeight, 512)
+        XCTAssertEqual(thumb.type, "jpg")
+        XCTAssertEqual(thumb.size, "20569")
+    }
+
+    func testFileThumbnailDecodesWithOnlyRequiredBucketFields() throws {
+        let json = """
+        {
+            "bucketId": "bucket-1",
+            "bucketFile": "thumb-file-1"
+        }
+        """
+
+        let thumb = try decode(FileThumbnail.self, from: json)
+
+        XCTAssertEqual(thumb.bucketId, "bucket-1")
+        XCTAssertEqual(thumb.bucketFile, "thumb-file-1")
+        XCTAssertNil(thumb.id)
+        XCTAssertNil(thumb.fileId)
+        XCTAssertNil(thumb.maxWidth)
+    }
 }
