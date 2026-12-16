@@ -13,9 +13,20 @@ public struct DriveAPI {
     private let apiClient: APIClient
     private let clientName: String
     private let clientVersion: String
-    public init(baseUrl: String, authToken: String, clientName: String, clientVersion: String, workspaceHeader: String? = nil, gatewayHeader: String? = nil) {
+    public init(
+        baseUrl: String,
+        authToken: String,
+        clientName: String,
+        clientVersion: String,
+        workspaceHeader: String? = nil,
+        gatewayHeader: String? = nil,
+        urlSession: URLSession = APIClient.ephemeralSession
+    ) {
         self.baseUrl = baseUrl
-        self.apiClient = APIClient(urlSession: APIClient.ephemeralSession, authorizationHeaderValue: "Bearer \(authToken)", clientName: clientName, 
+        self.apiClient = APIClient(
+            urlSession: urlSession,
+            authorizationHeaderValue: "Bearer \(authToken)",
+            clientName: clientName,
             clientVersion: clientVersion,
             workspaceHeader: workspaceHeader,
             authorizationHeaderGatewayValue: gatewayHeader
@@ -57,6 +68,34 @@ public struct DriveAPI {
         let endpoint = Endpoint(path: "\(self.baseUrl)/folders/content/\(folderUuid)/files\(query)")
         
         return try await apiClient.fetch(type: GetFolderFilesResponseV2.self, endpoint, debugResponse: debug)
+    }
+
+    /// Get cursor-paginated files inside the given folder using the v2 content endpoint
+    public func getFolderFilesByCursor(
+        folderUuid: String,
+        cursor: String? = nil,
+        limit: Int = 50,
+        order: String = "ASC",
+        withThumbnails: Bool = false,
+        debug: Bool = false
+    ) async throws -> GetFolderFilesCursorResponse {
+        var components = URLComponents(string: "\(self.baseUrl)/folders/v2/content/\(folderUuid)/files")
+        var queryItems = [
+            URLQueryItem(name: "order", value: order),
+            URLQueryItem(name: "limit", value: String(limit))
+        ]
+        if let cursor, !cursor.isEmpty {
+            queryItems.append(URLQueryItem(name: "cursor", value: cursor))
+        }
+        if withThumbnails {
+            queryItems.append(URLQueryItem(name: "withThumbnails", value: "true"))
+        }
+        components?.queryItems = queryItems
+
+        let path = components?.string ?? "\(self.baseUrl)/folders/v2/content/\(folderUuid)/files?order=\(order)&limit=\(limit)"
+        let endpoint = Endpoint(path: path, method: .GET)
+
+        return try await apiClient.fetch(type: GetFolderFilesCursorResponse.self, endpoint, debugResponse: debug)
     }
     
     /// Get paginated folders inside the given folder using uuid
